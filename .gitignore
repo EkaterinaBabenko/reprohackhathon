@@ -219,5 +219,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Consignes
+consignes
+
+# Nextflow (dossier de travail des workflows)
+work/
 # macOS
 .DS_Store

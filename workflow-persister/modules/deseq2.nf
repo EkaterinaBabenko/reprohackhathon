@@ -1,10 +1,7 @@
-// Analyse d'expression différentielle (persisters vs contrôles) avec DESeq2.
-// Entrées : - counts.txt de featureCounts 
-//           - data/samples.csv (sample, condition, SRA_id)
-// Sorties : - deseq2_results.csv : table complète (baseMean, log2FoldChange, pvalue, padj...)
-//           - normalized_counts.csv : comptages normalisés (utile pour les MA-plots / heatmap)
-//           - sessionInfo.txt : versions de R et de DESeq2 pour la partie Matériel et Méthodes du rapport
-//
+// Analyse d'expression différentielle (persisters vs contrôles) avec DESeq2
+// Entrées : counts.txt de featureCounts et data/samples.csv (sample, condition, SRA_id)
+// Sorties : deseq2_results.csv (table complète), normalized_counts.csv (MA-plot) et sessionInfo.txt 
+// (versions de R et de DESeq2 pour la partie Matériel et Méthodes du rapport)
 // Expression pour utiliser le script R : deseq2_analysis.R <counts.txt> <samples.csv> [padj]
 // Le script bin/deseq2_analysis.R est automatiquement dans le PATH du process
 // (Nextflow ajoute le dossier bin/ du projet).
@@ -13,7 +10,6 @@
 
 process DESEQ2 {
     tag "persisters_vs_controls"
-    label 'process_medium'
 
     container "${params.containers.deseq2}" // image locale, recette dans deseq2/Dockerfile (voir nextflow.config)
 

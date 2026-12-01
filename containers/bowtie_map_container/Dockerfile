@@ -20,15 +20,15 @@ ENV BOWTIE_VERSION="0.12.7" \
 # wget/unzip/ca-certificates : telechargement de l'archive.
 # On nettoie le cache apt dans le MEME RUN, sinon les fichiers supprimes
 # restent ancre's dans la couche precedente.
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
         ca-certificates \
         wget \
         unzip \
         libstdc++6 \
         zlib1g \
-        samtools && \
-    rm -rf /var/lib/apt/lists/*
+        samtools \
+    && rm -rf /var/lib/apt/lists/*
 
 # --- 3. Recuperer et installer les binaires precompiles -----------------------
 # /opt/src = zone de travail ; elle sera supprimee a la fin de ce RUN.

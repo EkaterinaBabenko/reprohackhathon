@@ -1,8 +1,3 @@
-
-/*
- * Include modules
- */
-
 include { DOWNLOAD_SRA } from "./modules/download_sra.nf"
 
 include { DOWNLOAD_REF } from "./modules/download_ref.nf"
@@ -19,10 +14,6 @@ include { MA_PLOT } from "./modules/ma_plot.nf"
 
 include { DESEQ2 } from "./modules/deseq2.nf"
 
-
-/*
- * Pipeline parameters
- */
 
  params {
     samplesheet: Path

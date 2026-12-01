@@ -7,7 +7,7 @@ process BOWTIE_INDEX {
     //container params.bowtie_container          // défini dans nextflow.config
     //publishDir "${params.outdir}/bowtie_index", mode: 'copy'  //déjà dans nextflow.config
 
-    container "biocontainers/bowtie:v1.2.2dfsg-4-deb_cv1"
+    container "${params.containers.bowtie}"   // image bowtie 0.12.7 + samtools (voir nextflow.config)
 
     input:
     path genome_fasta

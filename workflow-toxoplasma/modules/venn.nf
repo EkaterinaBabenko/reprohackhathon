@@ -11,7 +11,7 @@ process VENN {
     tag "venn_d11_vs_d33"
     label 'process_low'
 
-    container "${params.containers.deseq2}"   // image R/DESeq2 (voir nextflow.config)
+    container "${params.containers.venn_diagram}"   // image R/DESeq2 (voir nextflow.config)
 
     input:
     path det_d11

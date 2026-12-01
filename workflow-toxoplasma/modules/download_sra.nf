@@ -11,7 +11,7 @@ process DOWNLOAD_SRA {
     tag "${sample}"
     label 'process_medium'
 
-    container "${params.containers.sratoolkit}"   // défini dans nextflow.config
+    container "${params.containers.download}"   // défini dans nextflow.config
 
     input:
     tuple val(sample), val(condition), val(timepoint), val(SRR), val(fastq_1), val(fastq_2)

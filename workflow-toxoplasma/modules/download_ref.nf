@@ -8,7 +8,7 @@
 process DOWNLOAD_REF {
     label 'process_low'
 
-    container "${params.containers.sratoolkit}"   // même image que DOWNLOAD_SRA (contient wget) ; défini dans nextflow.config
+    container "${params.containers.download}"   // même image que DOWNLOAD_SRA (contient wget) ; défini dans nextflow.config
 
     output:
     path "reference.fasta", emit: fasta

@@ -15,7 +15,7 @@ process DESEQ2 {
     tag "persisters_vs_controls"
     label 'process_medium'
 
-    container "deseq2:latest" // image locale, recette dans deseq2/Dockerfile
+    container "${params.containers.deseq2}" // image locale, recette dans deseq2/Dockerfile (voir nextflow.config)
 
     input:
     path counts // counts.txt (featureCounts)

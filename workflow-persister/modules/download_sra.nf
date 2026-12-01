@@ -1,8 +1,12 @@
+// modules/download_sra.nf
+// Téléchargement des lectures brutes SRA avec fasterq-dump (SRA Toolkit), puis gzip.
+// Paramètres (threads, conteneur) dans nextflow.config.
+
 process DOWNLOAD_SRA {
-    tag "${sample}.id"
+    tag "${sample}"
     label 'process_medium'
 
-    container "staphb/sratoolkit"
+    container "${params.containers.sratoolkit}"
 
     input:
     tuple val(sample), val(condition), val(SRA_id)
@@ -12,7 +16,7 @@ process DOWNLOAD_SRA {
 
     script:
     """
-    fasterq-dump --threads 4 --progress ${SRA_id}
+    fasterq-dump --threads ${task.cpus} --progress ${SRA_id}
     gzip *.fastq
     """
 }

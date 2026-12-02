@@ -66,7 +66,8 @@ include { DESEQ2 } from "./modules/deseq2.nf"
         deseq2_results = deseq2_ch.results
         normalized_counts = deseq2_ch.normalized
         session_info = deseq2_ch.session_info
-        ma_plot = ma_ch.plot
+        ma_plot = ma_ch.ma_plot
+        total_plot = ma_ch.total_plot
 
  }
 
@@ -87,6 +88,9 @@ include { DESEQ2 } from "./modules/deseq2.nf"
         path { "DESEQ2" }
     }
     ma_plot {
+        path { "MA_PLOT" }
+    }
+    total_plot {
         path { "MA_PLOT" }
     }
  }

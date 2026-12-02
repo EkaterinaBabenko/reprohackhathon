@@ -7,6 +7,7 @@
 #   - DESeq2 et ses dépendances Bioconductor viennent du dépôt archivé Bioconductor 3.5
 #     (DESeq2 1.16.1, correctif de la 1.16.0, dernière version de la branche 1.16) ;
 #   - les dépendances CRAN viennent d'un instantané daté de CRAN (Posit Package Manager).
+#   - EnrichmentBrowser (même dépôt Bioconductor 3.5) sert à télécharger les gènes KEGG (MA_PLOT).
 #   Les paramètres de DESeq2 restent ceux par défaut, comme dans le papier.
 #
 # Contournements nécessaires car l'infrastructure de 2017 a disparu :
@@ -43,7 +44,7 @@ RUN R -q -e ' \
                  BioCsoft = paste0(Sys.getenv("BIOC_REPO"), "/bioc"), \
                  BioCann  = paste0(Sys.getenv("BIOC_REPO"), "/data/annotation"), \
                  BioCexp  = paste0(Sys.getenv("BIOC_REPO"), "/data/experiment")); \
-      install.packages("DESeq2", repos = repos); \
+      install.packages(c("DESeq2", "EnrichmentBrowser"), repos = repos); \
       stopifnot(as.character(getRversion()) == "3.4.1", \
                 startsWith(as.character(packageVersion("DESeq2")), "1.16")); \
       library(DESeq2)'

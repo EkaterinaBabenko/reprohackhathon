@@ -7,7 +7,7 @@
 process BOWTIE_MAP {
     tag "${sample}"                      // un process par échantillon : on voit lequel tourne
 
-    container 'reprohack/bowtie-map:0.12.7'
+    container "${params.containers.bowtie}"   // image bowtie 0.12.7 + samtools (voir nextflow.config)
 
     input:
     tuple val(sample), val(condition), path(reads)

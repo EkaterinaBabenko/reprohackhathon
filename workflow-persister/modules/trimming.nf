@@ -1,9 +1,12 @@
-// Données single-end
+// modules/trimming.nf
+// Nettoyage des lectures avec cutadapt (1.11 dans le papier).
+// Options (-q, -m, -a) et conteneur dans nextflow.config (params.cutadapt_*).
+
 process TRIMMING {
-
-    container "pipecraft/cutadapt:5.2-pc1.2.0"
-
     tag "${sample}"
+    label 'process_medium'
+
+    container "${params.containers.cutadapt}"
 
     input:
     tuple val(sample), val(condition), path(reads)
@@ -12,7 +15,9 @@ process TRIMMING {
     tuple val(sample), val(condition), path("*.trimmed.fastq.gz"), emit: reads
 
     script:
+    def adapter = params.cutadapt_adapter ? "-a ${params.cutadapt_adapter}" : ''
     """
-    cutadapt -q 20 -m 25 -a AGATCGGAAGAGC -j ${task.cpus} -o ${sample}.trimmed.fastq.gz ${reads}
+    cutadapt -q ${params.cutadapt_quality} -m ${params.cutadapt_minlen} ${adapter} \
+        -o ${sample}.trimmed.fastq.gz ${reads}
     """
 }

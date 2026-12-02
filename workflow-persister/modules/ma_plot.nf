@@ -9,7 +9,7 @@
 process MA_PLOT {
     tag "ma_plot"
     label 'process_low'
-    container "deseq2:latest"
+    container "${params.containers.ma_plot}"
 
     input:
     path results

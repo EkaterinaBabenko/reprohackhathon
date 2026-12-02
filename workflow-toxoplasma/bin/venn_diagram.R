@@ -1,86 +1,50 @@
-# Diagramme de Venn à 4 ensembles (Fig. 2B de Hu et al. 2020) avec le package VennDiagram.
-#
-# Ensembles (ordre gauche -> droite dans la figure) :
-#   1. acute_upregulated     (d11, up)     -- bleu
-#   2. acute_downregulated   (d11, down)   -- jaune
-#   3. chronic_upregulated   (d33, up)     -- rouge
-#   4. chronic_downregulated (d33, down)   -- vert
-#
-# Usage : venn_diagram.R <det_d11.csv> <det_d33.csv>
-#   det_*.csv : sorties de DESEQ2 (colonnes transcript, log2FoldChange, pvalue, padj, direction)
-#
-# Sorties (dossier courant) :
-#   venn_counts.csv : effectifs des 15 régions du Venn à 4 ensembles
-#   venn_diagram.png / venn_diagram.pdf : figure VennDiagram (4 ellipses, labels extérieurs,
-#                                         effectifs dans toutes les régions y compris les 0)
-#
-# Dépendance : package VennDiagram dans l'image R (ajouté dans deseq2/Dockerfile).
-
-suppressPackageStartupMessages(library(VennDiagram))
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 2) {
-  stop("Usage : venn_diagram.R <det_d11.csv> <det_d33.csv>")
+  stop("Usage : Rscript venn_diagram.R <det_d11.csv> <det_d33.csv>")
 }
+
+suppressPackageStartupMessages(library(VennDiagram))
+
+# ---- 1. Lecture des résultats DESeq2 ----
 det_d11 <- read.csv(args[1], stringsAsFactors = FALSE)
 det_d33 <- read.csv(args[2], stringsAsFactors = FALSE)
 
-# ---- 4 ensembles : (timepoint, direction) ----
-sets <- list(
-  acute_up     = det_d11$transcript[det_d11$direction == "up"],
-  acute_down   = det_d11$transcript[det_d11$direction == "down"],
-  chronic_up   = det_d33$transcript[det_d33$direction == "up"],
-  chronic_down = det_d33$transcript[det_d33$direction == "down"]
+# ---- 2. Les 4 ensembles ----
+A <- unique(det_d11$transcript[det_d11$direction == "up"])    # acute_up
+B <- unique(det_d11$transcript[det_d11$direction == "down"])  # acute_down
+C <- unique(det_d33$transcript[det_d33$direction == "down"])  # chronic_down
+D <- unique(det_d33$transcript[det_d33$direction == "up"])    # chronic_up
+
+# Ordre : set1 = gauche, set2 = droite, set3 = haut-gauche, set4 = haut-droite
+sets <- list(A, C, B, D)
+names(sets) <- c("Acute_upregulated", "Chronic_downregulated",
+                 "Acute_downregulated", "Chronic_upregulated")
+
+# ---- 3. Export PNG : device ouvert AVANT venn.diagram(filename = NULL) ----
+venn_args <- list(
+  x = sets,
+  filename = NULL,              # dessine sur le device png courant, renvoie le gList
+  disable.logging = TRUE,
+  category.names = names(sets),
+  fill = c("skyblue", "lightgreen", "lightyellow", "salmon"),
+  col = "black", lwd = 1.2, alpha = 0.55,
+  cex = 1.1, fontfamily = "sans",
+  cat.cex = 1.1, cat.fontface = "bold", cat.fontfamily = "sans",
+  cat.pos  = c(-30, 30, -25, 25),
+  cat.dist = c(0.25, 0.25, 0.11, 0.11),
+  margin = 0.18
 )
 
-# ---- effectifs des 15 régions (pour venn_counts.csv) ----
-all_tx <- unique(unlist(sets))
-member <- sapply(names(sets), function(s) all_tx %in% sets[[s]])
-colnames(member) <- names(sets)
-region <- apply(member, 1, function(r) paste(names(sets)[r], collapse = "+"))
-region[region == ""] <- "aucun"
-counts <- as.data.frame(table(region), stringsAsFactors = FALSE)
-colnames(counts) <- c("region", "n_transcripts")
-write.csv(counts, "venn_counts.csv", row.names = FALSE)
+# ---- 3. Export PNG (version B : device ouvert, filename = NULL, grid.draw explicite) ----
+g <- do.call(venn.diagram, venn_args)   # renvoie le gList (ne dessine pas tout seul)
+png("venn_diagram.png", width = 2400, height = 2000, units = "px", res = 300)
+grid.draw(g)
+dev.off()
 
-n <- sapply(sets, length)
-message(sprintf("acute_up=%d acute_down=%d chronic_up=%d chronic_down=%d",
-                n["acute_up"], n["acute_down"], n["chronic_up"], n["chronic_down"]))
+# ---- 4. Export PDF (vectoriel) ----
+pdf("venn_diagram.pdf", width = 8, height = 2000 / 300)
+grid.draw(g)
+dev.off()
 
-# ---- Figure : VennDiagram quad, style proche de la Fig. 2B de l'article ----
-# Ellipses semi-transparentes, contour noir, labels à l'extérieur, effectifs partout (dont 0).
-inter <- function(...) length(Reduce(intersect, list(...)))
-
-draw_it <- function(file) {
-  if (grepl("\\.pdf$", file)) pdf(file, width = 8, height = 8) else png(file, width = 1000, height = 1000)
-  grid.draw(draw.quad.venn(
-    area1 = n["acute_up"],   area2 = n["acute_down"],
-    area3 = n["chronic_up"], area4 = n["chronic_down"],
-    n12 = inter(sets$acute_up, sets$acute_down),
-    n13 = inter(sets$acute_up, sets$chronic_up),      # partagés up (618 dans l'article)
-    n14 = inter(sets$acute_up, sets$chronic_down),
-    n23 = inter(sets$acute_down, sets$chronic_up),
-    n24 = inter(sets$acute_down, sets$chronic_down),  # partagés down (6 dans l'article)
-    n34 = inter(sets$chronic_up, sets$chronic_down),
-    n123 = inter(sets$acute_up, sets$acute_down, sets$chronic_up),
-    n124 = inter(sets$acute_up, sets$acute_down, sets$chronic_down),
-    n134 = inter(sets$acute_up, sets$chronic_up, sets$chronic_down),
-    n234 = inter(sets$acute_down, sets$chronic_up, sets$chronic_down),
-    n1234 = inter(sets$acute_up, sets$acute_down, sets$chronic_up, sets$chronic_down),
-    category = c("acute_upregulated", "acute_downregulated",
-                 "chronic_upregulated", "chronic_downregulated"),
-    fill = c("#1f77b4", "#e6c200", "#d62728", "#2ca02c"),  # bleu, jaune, rouge, vert
-    col  = "black",     # contour noir
-    alpha = 0.35,       # remplissage léger transparent (les chevauchements se mélangent)
-    lwd  = 1,
-    cex  = 1.5,         # effectifs en noir dans chaque région (0 affichés aussi)
-    cat.cex = 1.2,
-    cat.col = "black",
-    cat.dist = 0.22,    # labels poussés à l'extérieur des formes
-    margin = 0.08,
-    ind = TRUE
-  ))
-  dev.off()
-}
-draw_it("venn_diagram.png")
-draw_it("venn_diagram.pdf")
+cat("Figures ecrites : venn_diagram.png et venn_diagram.pdf\n")

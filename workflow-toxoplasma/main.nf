@@ -74,7 +74,6 @@ include { VENN }                from "./modules/venn.nf"
         det_d33 = deseq2_ch.det_d33
         results = deseq2_ch.results
         session_info = deseq2_ch.session_info
-        venn_counts = venn_ch.counts
         venn_plot = venn_ch.plot_png
 
  }
@@ -91,9 +90,6 @@ include { VENN }                from "./modules/venn.nf"
     }
     session_info {
         path { "DESEQ2" }
-    }
-    venn_counts {
-        path { "VENN" }
     }
     venn_plot {
         path { "VENN" }

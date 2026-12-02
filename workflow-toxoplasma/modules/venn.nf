@@ -4,8 +4,7 @@
 //
 // Entrées : - det_d11.csv  <- DESEQ2.det_d11
 //           - det_d33.csv  <- DESEQ2.det_d33
-// Sorties : - venn_counts.csv (effectifs par zone), emit: counts
-//           - venn_diagram.png / venn_diagram.pdf (figure), emit: plot
+// Sorties : - venn_diagram.png / venn_diagram.pdf (figure), emit: plot
 
 process VENN {
     tag "venn_d11_vs_d33"
@@ -18,7 +17,6 @@ process VENN {
     path det_d33
 
     output:
-    path "venn_counts.csv",                 emit: counts
     path "venn_diagram.png",                emit: plot_png
     path "venn_diagram.pdf",                emit: plot_pdf
 
@@ -29,6 +27,6 @@ process VENN {
 
     stub:
     """
-    touch venn_counts.csv venn_diagram.png venn_diagram.pdf
+    touch venn_diagram.png venn_diagram.pdf
     """
 }

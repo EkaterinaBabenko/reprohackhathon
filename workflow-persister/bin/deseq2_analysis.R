@@ -1,57 +1,54 @@
-# Expression différentielle persisters vs contrôles avec DESeq2.
-#
-# Expression pour utiliser ce script R : deseq2_analysis.R <counts.txt> <samples.csv> [padj]
-#   counts.txt  : sortie de featureCounts (colonnes Geneid, Name, Chr, Start, End, Strand, Length, puis une colonne par fichier BAM/SAM)
-#   data/samples.csv : colonnes sample, condition, SRA_id
-#   padj : seuil de p-value ajustée (défaut 0.05, qui est la valeur du papier)
-#
+# Expression différentielle persisters vs contrôles avec DESeq2
+
+# Pour utilsier ce script R : deseq2_analysis.R <counts.txt> <samples.csv> [padj]
+# counts.txt  : sortie de featureCounts
+# data/samples.csv : colonnes sample, condition, SRA_id
+# padj : seuil de p-value ajustée (on la met par défaut 0.05, qui est la valeur du papier)
+
 # Sorties (dossier courant) :
-#   deseq2_results.csv : résultats pour tous les gènes (+ colonne `significant`)
-#   normalized_counts.csv : comptages normalisés (facteurs de taille DESeq2)
-#   sessionInfo.txt : versions de R et des packages
+# deseq2_results.csv : avec notamment les colonnes log2FoldChange (> 0 si plus exprimé chez persisters), significant (TRUE si padj < seuil)
+# normalized_counts.csv : comptages normalisés (on divise les comptages bruts par la taille de l'échantillon)
+# sessionInfo.txt : versions de R et des packages
 
 suppressPackageStartupMessages(library(DESeq2))
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 2) {
-  stop("Usage : deseq2_analysis.R <counts.txt> <samples.csv> [padj]")
+  stop("Usage : deseq2_analysis.R <counts.txt> <samples.csv> [padj]") #[padj] entre crochets parce que son indication est facultative
 }
 counts_file <- args[1]
 samples_file <- args[2]
-padj_cutoff <- if (length(args) >= 3) as.numeric(args[3]) else 0.05
+padj_cutoff <- if (length(args) >= 3) as.numeric(args[3]) else 0.05 # si padj n'est pas numérique, ce sera un NA, d'où la ligne suivante
 if (is.na(padj_cutoff)) stop("Le seuil padj doit être un nombre : ", args[3])
 
-# Condition de référence : les contrôles (log2FC > 0 = plus exprimé chez les persisters)
 ref_condition <- "control"
 
-# ---- Lecture des comptages ---------------------------------------------------------
-# featureCounts ajoute une ligne de commentaire "# Program:..." en tête de fichier.
-raw <- read.delim(counts_file, comment.char = "#", check.names = FALSE,
-                  stringsAsFactors = FALSE)
+# ================================= Lecture des comptages =========================================
+raw <- read.delim(counts_file, skip = 1,, check.names = FALSE,
+                  stringsAsFactors = FALSE) # on saute une ligne parce que featureCounts ajoute une ligne de commentaire en tête de fichier
 
 annot_cols <- c("Geneid", "Name", "Chr", "Start", "End", "Strand", "Length")
-sample_cols <- setdiff(colnames(raw), annot_cols)
+sample_cols <- setdiff(colnames(raw), annot_cols) # on sépare les colonnes d'annotation des colonnes de comptage
 
-counts <- as.matrix(raw[, sample_cols, drop = FALSE])
+counts <- as.matrix(raw[, sample_cols, drop = FALSE]) # drop = FALSE en prévention des cas où il n'y aurait qu'un seul échantillon
 rownames(counts) <- raw$Geneid
-# Les colonnes portent le nom du fichier : "persister_1.bam" -> "persister_1"
-colnames(counts) <- sub("\\.(bam|sam)$", "", basename(colnames(counts)))
+colnames(counts) <- sub("\\.(bam|sam)$", "", basename(colnames(counts))) #sub permet de retirer l'extension .bam ou .sam et basename retire les dossiers du chemin d'accès
 
-# Nom du gène (colonne `Name`, option --extraAttributes de featureCounts) si présent
-gene_names <- if ("Name" %in% colnames(raw)) raw$Name else rep(NA_character_, nrow(raw))
+gene_names <- if ("Name" %in% colnames(raw)) raw$Name else rep(NA_character_, nrow(raw)) # au cas où Name n'aurait pas été indiqué
 
-# ---- Plan d'expérience ---------------------------------------------------------------
+# =========================================== Plan d'expérience ====================================================
 samples <- read.csv(samples_file, stringsAsFactors = FALSE)
 stopifnot(all(c("sample", "condition") %in% colnames(samples)))
 
-missing <- setdiff(colnames(counts), samples$sample)
+missing <- setdiff(colnames(counts), samples$sample) # échantillons qui sont dans les comptages mais pas dans le fichier .csv
 if (length(missing) > 0) {
   stop("Échantillons des comptages absents de ", samples_file, " : ",
        paste(missing, collapse = ", "))
 }
-samples <- samples[match(colnames(counts), samples$sample), ]
-if (!ref_condition %in% samples$condition) {
-  stop("Condition de référence '", ref_condition, "' absente de ", samples_file)
+
+samples <- samples[match(colnames(counts), samples$sample), ] # faire en sorte que les colonnes soient dans le même ordre
+if (!(ref_condition %in% samples$condition)) {
+  stop("Condition de référence '", ref_condition, "' absente des échantillons de ", counts_file, "(d'après ", samples_file, ")")
 }
 col_data <- data.frame(condition = factor(samples$condition),
                        row.names = samples$sample)

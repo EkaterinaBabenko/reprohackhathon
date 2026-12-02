@@ -1,3 +1,9 @@
+// Nettoyage des lectures avec Trimmomatic v0.39 (outil de l'article Hu et al. 2020,
+// image staphb/trimmomatic:0.39).
+//
+// Entrée  : tuple (sample, condition, timepoint, *.fastq.gz)  <- DOWNLOAD_SRA
+// Sortie  : tuple (sample, condition, timepoint, *.trimmed.fastq.gz), emit: reads -> SALMON_QUANT
+//
 // HYPOTHÈSES :
 //   - lectures paired-end -> mode PE,
 //     on garde uniquement les reads appariés (fichiers *.unpaired supprimés).
@@ -17,14 +23,18 @@ process TRIMMING {
     tuple val(sample), val(condition), val(timepoint), path("*.trimmed.fastq.gz"), emit: reads
 
     script:
-    // Le jar Trimmomatic est localisé dans l'image (chemin standard biocontainers/Damona)
-    def jar = '/Trimmomatic-0.39/trimmomatic-0.39.jar'
+    // Basenames des entrées (ex. SRR7657878_1.fastq.gz -> SRR7657878_1), calculés en Groovy
+    def B1 = reads[0].name.replace('.fastq.gz', '')
+    def B2 = reads[1].name.replace('.fastq.gz', '')
     """
-    java -jar ${jar} PE -threads ${task.cpus} \\
+    # Le chemin du jar dépend de l'image utilisée : on le localise au runtime
+    JAR=\$(find / -name "trimmomatic*.jar" -not -name "*sources*" 2>/dev/null | head -1)
+    ADAPTERS=\$(dirname "\$JAR")/adapters
+    java -jar \$JAR PE -threads ${task.cpus} \\
         ${reads[0]} ${reads[1]} \\
-        ${sample}.trimmed.fastq.gz ${sample}.unpaired.fastq.gz \\
-        ${sample}.trimmed.fastq.gz ${sample}.unpaired.fastq.gz \\
-        ILLUMINACLIP:/Trimmomatic-0.39/adapters/TruSeq3-PE-2.fa:2:30:10 \\
+        ${B1}.trimmed.fastq.gz ${B1}.unpaired.fastq.gz \\
+        ${B2}.trimmed.fastq.gz ${B2}.unpaired.fastq.gz \\
+        ILLUMINACLIP:\$ADAPTERS/TruSeq3-PE-2.fa:2:30:10 \\
         SLIDINGWINDOW:4:20 MINLEN:25
 
     # On ne conserve que les reads appariés (les unpaired sont des orphelins)

@@ -14,7 +14,7 @@ RUN echo 'options(repos = c( \
     BioCexp  = "https://bioconductor.org/packages/3.6/data/experiment"))' \
     >> /usr/local/lib/R/etc/Rprofile.site
 
-RUN R -e 'install.packages(c("XML", "RCurl", "Hmisc", "locfit", "RSQLite", "ggplot2"))'
+RUN R -e 'install.packages(c("XML", "RCurl", "Hmisc", "locfit", "RSQLite", "ggplot2","VennDiagram"))'
 
 RUN R -e 'install.packages("DESeq2")'
 

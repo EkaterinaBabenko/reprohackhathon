@@ -1,3 +1,4 @@
+#!/usr/bin/env Rscript
 # Expression différentielle persisters vs contrôles avec DESeq2
 
 # Pour utilsier ce script R : deseq2_analysis.R <counts.txt> <samples.csv> [padj]
@@ -52,17 +53,15 @@ if (!(ref_condition %in% samples$condition)) {
 }
 col_data <- data.frame(condition = factor(samples$condition),
                        row.names = samples$sample)
-col_data$condition <- relevel(col_data$condition, ref = ref_condition)
+col_data$condition <- relevel(col_data$condition, ref = ref_condition) # on met la condition en premier parce que DESeq2 prend le premier argument comme référence
 
 message("Échantillons : ", paste(rownames(col_data), col_data$condition, sep = "=",
-                                 collapse = ", "))
+                                 collapse = ", ")) #affichage qui permet de vérifier qu'il n'y a pas eu d'erreur entre temps
 message("Gènes : ", nrow(counts), " | seuil padj : ", padj_cutoff)
 
-# ---- DESeq2 ----------------------------------------------------------------------------
-# Paramètres par défaut (test de Wald, filtrage indépendant, ajustement de
-# Benjamini-Hochberg), comme dans le papier ; alpha = seuil de padj pour le filtrage.
+# ============================================== DESeq2 ==========================================================
 dds <- DESeqDataSetFromMatrix(countData = counts, colData = col_data,
-                              design = ~ condition)
+                              design = ~ condition) # assemblage des données dans le format attendu par DESeq2
 dds <- DESeq(dds)
 
 res <- results(dds, alpha = padj_cutoff)
@@ -77,6 +76,9 @@ write.csv(out, "deseq2_results.csv", row.names = FALSE)
 norm <- data.frame(Geneid = rownames(counts), Name = gene_names,
                    counts(dds, normalized = TRUE), row.names = NULL, check.names = FALSE)
 write.csv(norm, "normalized_counts.csv", row.names = FALSE)
+
+# Paramètres par défaut (test de Wald, filtrage indépendant, ajustement de
+# Benjamini-Hochberg), comme dans le papier ; alpha = seuil de padj pour le filtrage.
 
 # ---- Résumé ----------------------------------------------------------------------------
 n_sig <- sum(out$significant)

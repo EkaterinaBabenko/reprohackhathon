@@ -26,7 +26,7 @@ process DESEQ2 {
     // Nous prenons le même seuil de p-value ajustée que dans l'article : 0.05
     def padj = params.deseq2_padj ?: 0.05 // padj pour p-value ajustée, valeur par défaut de 0.05 comme dans l'article
     """
-    deseq2_analysis.R ${counts} ${samplesheet} ${padj}
+    Rscript ../../../bin/deseq2_analysis.R ${counts} ${samplesheet} ${padj}
     """
 
     stub:

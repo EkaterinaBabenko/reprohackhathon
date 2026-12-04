@@ -42,9 +42,4 @@ png("venn_diagram.png", width = 2400, height = 2000, units = "px", res = 300)
 grid.draw(g)
 dev.off()
 
-# ---- 4. Export PDF (vectoriel) ----
-pdf("venn_diagram.pdf", width = 8, height = 2000 / 300)
-grid.draw(g)
-dev.off()
-
-cat("Figures ecrites : venn_diagram.png et venn_diagram.pdf\n")
+cat("Figures ecrites : venn_diagram.png\n")

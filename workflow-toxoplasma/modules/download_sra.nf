@@ -20,6 +20,7 @@ process DOWNLOAD_SRA {
     script:
     """
     # Paired-end : 2 fichiers par run, URLs fournies dans le samples.csv, déjà en .gz
-    fasterq-dump --threads ${task.cpus} --progress ${SRR}
+    fasterq-dump --split-files --threads ${task.cpus} --progress ${SRR}
     pigz -p ${task.cpus} *.fastq
     """
+}

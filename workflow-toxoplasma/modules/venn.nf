@@ -18,7 +18,6 @@ process VENN {
 
     output:
     path "venn_diagram.png",                emit: plot_png
-    path "venn_diagram.pdf",                emit: plot_pdf
 
     script:
     """
@@ -27,6 +26,6 @@ process VENN {
 
     stub:
     """
-    touch venn_diagram.png venn_diagram.pdf
+    touch venn_diagram.png
     """
 }

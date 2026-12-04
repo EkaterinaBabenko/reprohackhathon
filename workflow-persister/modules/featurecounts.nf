@@ -17,7 +17,7 @@ process FEATURECOUNTS {
 
     script:
     """
-    featureCounts --extraAttributes ${params.fc_extra} -t ${params.fc_feature} -g ${params.fc_attribute} \
+    featureCounts ${params.fc_extra} -t ${params.fc_feature} -g ${params.fc_attribute} \
         -s ${params.fc_strand} -F ${params.fc_format} -T ${task.cpus} -a ${gff} -o counts.txt ${bams}
     """
 }

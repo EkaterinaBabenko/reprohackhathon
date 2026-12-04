@@ -1,122 +1,71 @@
-# Rscript ma_plots.R utilisant deseq2_results.csv et seuil_padj
-
 library(ggplot2)
 library(ggrepel)
 
-args <- commandArgs(trailingOnly = TRUE)
-fichier_csv <- if (length(args) >= 1L) args[1] else "deseq2_results.csv"
-seuil_padj <- if (length(args) >= 2L) as.numeric(args[2]) else 0.05
-
-# on utilise les résultats DESeq2
-res <- read.csv(fichier_csv, check.names = FALSE, stringsAsFactors = FALSE)
-res <- subset(res, is.finite(baseMean) & baseMean > 0 &
-                is.finite(log2FoldChange) & is.finite(padj))
+res <- read.csv("deseq2_results.csv")
+res <- res[!is.na(res$padj), ]
 res$log2baseMean <- log2(res$baseMean)
-res$Significatif <- res$padj < seuil_padj
-res$categorie <- ifelse(res$Significatif, "Significatif", "Non-significatif")
+res$Significatif  <- res$padj < 0.05
+res$gene         <- res$Name
+res$categorie    <- ifelse(res$Significatif, "Significatif", "Non-significatif")
 
-# extraction les locus SAOUHSC_ pour comparer DESeq2 et KEGG
-extraire_locus <- function(x) {
-  motif <- "SAOUHSC_[A-Z]?[0-9]+"
-  ifelse(grepl(motif, x), sub(paste0(".*(", motif, ").*"), "\\1", x), NA_character_)
-}
+# Lecture des gènes impliqués dans la traduction lus dans le fichier KEGG (cf biblio article)
+lignes <- readLines("kegg_translation.txt")
 
-res$gene <- rep(NA_character_, nrow(res))
-for (colonne in intersect(c("Name", "Geneid"), names(res))) {
-  manquants <- is.na(res$gene)
-  res$gene[manquants] <- extraire_locus(res[[colonne]][manquants])
-}
+# On extrait tous les identifiants (ex R = ARN ribosomique et T = ARN de transfert)
+ids_traduction <- unique(unlist(regmatches(lignes, gregexpr("SAOUHSC_[A-Z]?[0-9]+", lignes))))
 
-# voies KEGG de la traduction avec EnrichmentBrowser version 2.14.3 (cf dans l’article)
-kegg <- EnrichmentBrowser::getGenesets(org = "sao", db = "kegg")
-voies <- c(ribosome = "sao03010", arnt = "sao00970")
-noms_voies <- sub("^path:", "", names(kegg))
-
-ids_par_voie <- lapply(voies, function(voie) {
-  i <- grep(paste0("^", voie, "([^0-9]|$)"), noms_voies)
-  ids <- as.character(unlist(kegg[i], use.names = FALSE))
-  unique(sub("^(sao:|ncbi-geneid:)", "", ids[!is.na(ids) & nzchar(ids)]))
-})
-
-# conversion des identifiants NCBI Gene si ils sont sous format numérique
-locus_ncbi <- character()
-if (any(grepl("^[0-9]+$", unlist(ids_par_voie, use.names = FALSE)))) {
-  conversion <- KEGGREST::keggConv("ncbi-geneid", "sao")
-  locus_ncbi <- setNames(extraire_locus(names(conversion)),
-                         sub("^ncbi-geneid:", "", conversion))
-}
-
-locus_par_voie <- lapply(ids_par_voie, function(ids) {
-  numeriques <- grepl("^[0-9]+$", ids)
-  locus <- extraire_locus(ids)
-  locus[numeriques] <- locus_ncbi[ids[numeriques]]
-  unique(locus[!is.na(locus)])
-})
-
-# Ajoute rnc (03008)
-ids_traduction <- unique(c(unlist(locus_par_voie, use.names = FALSE), "SAOUHSC_01203"))
-ids_aaRS <- grep("^SAOUHSC_[0-9]+$", locus_par_voie$arnt, value = TRUE)
+# Aminoacyl-tRNA synthetases : on garde les identifiants numériques seuls, ce qui exclut les ARNt (lettre T)
+debut   <- grep("00970 Aminoacyl-tRNA", lignes)
+fin     <- grep("03013 Nucleocytoplasmic", lignes)
+bloc_aa <- lignes[debut:(fin - 1)]
+ids_aaRS <- unique(unlist(regmatches(bloc_aa, gregexpr("SAOUHSC_[0-9]+", bloc_aa))))
 res$aaRS <- res$gene %in% ids_aaRS
 
-# Gènes à étiqueter (cibles)
+# Gènes à étiqueter recherché dans KEGG
 liste_sao <- readLines("https://rest.kegg.jp/list/sao")
-locus_sao <- extraire_locus(sub("\t.*$", "", liste_sao))
-description <- sub("^.*\t", "", liste_sao)
+noms_cibles <- c("frr", "infA", "infB", "infC", "tsf", "pth")
+motif <- paste0("\t(", paste(noms_cibles, collapse = "|"), ")[;,]")
+lignes_cibles <- grep(motif, liste_sao, value = TRUE)
 
-cibles <- c("frr", "infA", "infB", "infC", "tsf", "pth")
-ids_cibles <- setNames(rep(NA_character_, length(cibles)), cibles)
+ids_cibles   <- sub("^sao:(SAOUHSC_[0-9]+).*", "\\1", lignes_cibles)
+noms_trouves <- sub(paste0(".*\t(", paste(noms_cibles, collapse = "|"), ")[;,].*"),
+                    "\\1", lignes_cibles)
 
-for (nom in cibles) {
-  i <- grepl(paste0("^", nom, "([,;]|$)"), description)
-  if (nom == "pth" && !any(i)) {
-    i <- grepl("peptidyl-tRNA hydrolase", description, ignore.case = TRUE)
-  }
-  hits <- unique(locus_sao[i & !is.na(locus_sao)])
-  if (length(hits) == 1L) {
-    ids_cibles[nom] <- hits
-  }
+if (!"pth" %in% noms_trouves) {
+  lignes_pth <- grep("peptidyl-tRNA hydrolase", liste_sao, value = TRUE)
+  lignes_cibles <- c(lignes_cibles, lignes_pth)
+  ids_cibles    <- c(ids_cibles, sub("^sao:(SAOUHSC_[0-9]+).*", "\\1", lignes_pth))
+  noms_trouves  <- c(noms_trouves, rep("pth", length(lignes_pth)))
 }
 
-ids_cibles <- ids_cibles[!is.na(ids_cibles)]
-etiquettes <- subset(res, gene %in% ids_cibles)
-etiquettes$nom <- names(ids_cibles)[match(etiquettes$gene, ids_cibles)]
-traduction <- subset(res, gene %in% c(ids_traduction, ids_cibles))
+etiquettes <- res[res$gene %in% ids_cibles, ]
+etiquettes$nom <- noms_trouves[match(etiquettes$gene, ids_cibles)]
 
-# MA-plot de la traduction
+# Génes tracés (KEGG + ceux étiquetés)
+traduction <- res[res$gene %in% c(ids_traduction, ids_cibles), ]
+cat("Gènes tracés :", nrow(traduction), "(attendu : environ 153 + 6)\n")
+
+# ----------------------------
+# Production du MA-plot réduit
+
+# Graphique
 couleurs <- c("Non-significatif" = "grey50", "Significatif" = "#E8352B")
-position_legende <- if (packageVersion("ggplot2") >= "3.5.0") {
-  theme(legend.position = "inside", legend.position.inside = c(0.01, 0.01))
-} else {
-  theme(legend.position = c(0.01, 0.01))
-}
 
-p <- ggplot(traduction) +
-  geom_hline(yintercept = 0, linetype = "dashed")
-
-if (nrow(traduction) > 0L) {
-  p <- p + geom_point(aes(log2baseMean, log2FoldChange, color = categorie), size = 2)
-}
-
-synthetases <- subset(traduction, aaRS)
-if (nrow(synthetases) > 0L) {
-  p <- p + geom_point(
-    data = synthetases, inherit.aes = FALSE,
-    aes(log2baseMean, log2FoldChange, shape = "AA-tRNA synthetases"),
-    fill = NA, color = "black", size = 3.5, stroke = 1
-  )
-}
-
-if (nrow(etiquettes) > 0L) {
-  p <- p + geom_text_repel(
-    data = etiquettes, inherit.aes = FALSE,
-    aes(log2baseMean, log2FoldChange, label = nom),
-    xlim = c(19, NA), direction = "y", hjust = 0,
-    fontface = "italic", size = 5, segment.color = "black", segment.size = 0.5,
-    min.segment.length = 0, box.padding = 0.5, seed = 1
-  )
-}
-
-p <- p +
+p <- ggplot(traduction, aes(x = log2baseMean, y = log2FoldChange)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_point(aes(color = categorie), size = 2) +
+  
+  geom_point(data = traduction[traduction$aaRS, ],
+             aes(shape = "AA-tRNA synthetases"),
+             fill = NA, color = "black", size = 3.5, stroke = 1) +
+  
+  geom_text_repel(data = etiquettes, aes(label = nom),
+                  xlim = c(19, NA), direction = "y", hjust = 0,
+                  fontface = "italic", size = 5,
+                  segment.color = "black", segment.size = 0.5,
+                  min.segment.length = 0, box.padding = 0.5,
+                  max.overlaps = Inf, seed = 1) +
+  
   scale_color_manual(values = couleurs, name = NULL) +
   scale_shape_manual(values = 21, name = NULL,
                      labels = expression(italic("AA-tRNA synthetases"))) +
@@ -124,40 +73,46 @@ p <- p +
   scale_y_continuous(breaks = -5:4) +
   coord_cartesian(xlim = c(0, 23), ylim = c(-5.5, 4.5)) +
   guides(color = guide_legend(order = 1),
-         shape = guide_legend(order = 2, override.aes = list(size = 2.5, stroke = 0.8))) +
-  labs(x = expression(Log[2] ~ base ~ Mean), y = expression(Log[2] ~ Fold ~ Change)) +
+         shape = guide_legend(order = 2,
+                              override.aes = list(size = 2.5, stroke = 0.8))) +
+  labs(x = expression(Log[2]~base~Mean),
+       y = expression(Log[2]~Fold~Change)) +
   theme_classic(base_size = 14) +
-  theme(
-    legend.justification = c(0, 0), legend.box = "vertical", legend.box.just = "left",
-    legend.background = element_blank(), legend.key.size = grid::unit(0.4, "cm"),
-    legend.text = element_text(size = 10), legend.margin = margin(0, 0, 0, 0),
-    legend.spacing.y = grid::unit(0, "cm")
-  ) +
-  position_legende
+  theme(legend.position        = "inside",
+        legend.position.inside = c(0.01, 0.01),
+        legend.justification   = c(0, 0),
+        legend.box             = "vertical",
+        legend.box.just        = "left",
+        legend.background      = element_blank(),
+        legend.key.size        = unit(0.4, "cm"),
+        legend.text            = element_text(size = 10),
+        legend.margin          = margin(0, 0, 0, 0),
+        legend.spacing.y       = unit(0, "cm"))
 
-ggsave("ma_plot.png", plot = p, width = 8, height = 5, dpi = 300)
+ggsave("ma_plot.png", p, width = 8, height = 5, dpi = 300)
 
-# MA-plot complet. + les triangles indiquent les valeurs hors de [-4, 4]
-res$depasse <- abs(res$log2FoldChange) > 4
+# -------------------------------------------------------
+# Production du MA-plot du jeu de données RNA-seq complet
+
+# On reproduit les triangles (valeurs sur y qui dépassent 4)
+res$depasse  <- abs(res$log2FoldChange) > 4
 res$lfc_trace <- pmax(pmin(res$log2FoldChange, 4), -4)
+
+# significatifs : points noirs, sinon points rouges
 res_tout <- res[order(res$Significatif), ]
 
-p2 <- ggplot(res_tout) +
-  geom_hline(yintercept = 0, linetype = "dashed", color = "grey40")
-
-if (nrow(res_tout) > 0L) {
-  p2 <- p2 + geom_point(aes(baseMean, lfc_trace, color = Significatif, shape = depasse),
-                        size = 0.8)
-}
-
-p2 <- p2 +
+p2 <- ggplot(res_tout, aes(x = baseMean, y = lfc_trace)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey40") +
+  geom_point(aes(color = Significatif, shape = depasse), size = 0.8) +
   scale_color_manual(values = c("FALSE" = "black", "TRUE" = "#E8352B")) +
   scale_shape_manual(values = c("FALSE" = 16, "TRUE" = 17)) +
   scale_x_log10(breaks = 10^c(0, 2, 4),
                 labels = expression(10^0, 10^2, 10^4)) +
   scale_y_continuous(breaks = c(-4, -2, 0, 2, 4)) +
-  labs(x = "Mean of normalized counts", y = expression(log[2] ~ fold ~ change)) +
+  labs(x = "Mean of normalized counts",
+       y = expression(log[2]~fold~change)) +
   theme_gray(base_size = 12) +
-  theme(legend.position = "none", panel.grid.minor = element_blank())
+  theme(legend.position = "none",
+        panel.grid.minor = element_blank())
 
-ggsave("total_plot.png", plot = p2, width = 8, height = 5, dpi = 300)
+ggsave("total_plot.png", p2, width = 8, height = 5, dpi = 300)

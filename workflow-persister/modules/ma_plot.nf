@@ -21,7 +21,7 @@ process MA_PLOT {
     script:
     def padj = params.deseq2_padj ?: 0.05
     """
-    Rscript ma_plots.R ${results} ${padj}
+    Rscript ../../../bin/ma_plots.R ${results} ${padj}
     """
 
     stub:

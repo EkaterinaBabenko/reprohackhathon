@@ -7,7 +7,6 @@
 
 process BUILD_TRANSCRIPTOME {
     tag "GRCm38.cDNA"
-    label 'process_high'   // génome souris ~2.7 Gb : étape lourde
 
     container "${params.containers.gffread}"
 

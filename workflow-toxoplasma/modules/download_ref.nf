@@ -6,7 +6,6 @@
 //           path "reference.gff3"  (annotation décompressée), emit: gff  -> BUILD_TRANSCRIPTOME
 
 process DOWNLOAD_REF {
-    label 'process_low'
 
     container "${params.containers.download}"   // même image que DOWNLOAD_SRA (contient wget) ; défini dans nextflow.config
 

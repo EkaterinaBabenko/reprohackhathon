@@ -9,7 +9,6 @@
 
 process SALMON_INDEX {
     tag "salmon_index"
-    label 'process_high'   // index sur le transcriptome souris : lourd
 
     container "${params.containers.salmon}"   // image Damona Salmon 1.2.0 (voir nextflow.config)
 

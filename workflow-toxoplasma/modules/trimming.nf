@@ -1,5 +1,4 @@
-// Nettoyage des lectures avec Trimmomatic v0.39 (outil de l'article Hu et al. 2020,
-// image staphb/trimmomatic:0.39).
+// Nettoyage des lectures avec Trimmomatic v0.39.
 //
 // Entrée  : tuple (sample, condition, timepoint, *.fastq.gz)  <- DOWNLOAD_SRA
 // Sortie  : tuple (sample, condition, timepoint, *.trimmed.fastq.gz), emit: reads -> SALMON_QUANT
@@ -12,7 +11,6 @@
 
 process TRIMMING {
     tag "${sample}"
-    label 'process_medium'
 
     container "${params.containers.trimmomatic}"   // image Damona Trimmomatic 0.39 (voir nextflow.config)
 

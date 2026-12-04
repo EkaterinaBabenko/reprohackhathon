@@ -3,9 +3,6 @@
 // Options et conteneur dans nextflow.config (params.fc_*).
 
 process FEATURECOUNTS {
-    label 'process_medium'
-
-    container "${params.containers.subread}"
 
     input:
     path bams
@@ -17,7 +14,7 @@ process FEATURECOUNTS {
 
     script:
     """
-    featureCounts ${params.fc_extra} -t ${params.fc_feature} -g ${params.fc_attribute} \
+    featureCounts -t ${params.fc_feature} -g ${params.fc_attribute} \
         -s ${params.fc_strand} -F ${params.fc_format} -T ${task.cpus} -a ${gff} -o counts.txt ${bams}
     """
 }

@@ -58,7 +58,7 @@ include { DESEQ2 } from "./modules/deseq2.nf"
     deseq2_ch = DESEQ2(counts, file(params.samplesheet))
 
     // MA-plot
-    ma_ch = MA_PLOT(deseq2_ch.results)
+    ma_ch = MA_PLOT(deseq2_ch.results, file(params.kegg_translation))
 
     publish:
         counts_matrix = counts

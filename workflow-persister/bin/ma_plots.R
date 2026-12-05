@@ -5,8 +5,12 @@ res <- read.csv("deseq2_results.csv")
 res <- res[!is.na(res$padj), ]
 res$log2baseMean <- log2(res$baseMean)
 res$Significatif  <- res$padj < 0.05
-res$gene         <- res$Name
-res$categorie    <- ifelse(res$Significatif, "Significatif", "Non-significatif")
+res$categorie    <- ifelse(res$Significatif, "Significant", "Non-significant")
+
+# MODIF : on garde uniquement la partie "SAOUHSC_xxxx" de l'identifiant,
+# pour enlever un éventuel préfixe (ex. "gene-SAOUHSC_00001" -> "SAOUHSC_00001").
+# Si l'identifiant est déjà propre, rien ne change.
+res$gene <- sub(".*(SAOUHSC_[A-Z]?[0-9]+).*", "\\1", res$Geneid)
 
 # Lecture des gènes impliqués dans la traduction lus dans le fichier KEGG (cf biblio article)
 lignes <- readLines("kegg_translation.txt")
@@ -43,13 +47,12 @@ etiquettes$nom <- noms_trouves[match(etiquettes$gene, ids_cibles)]
 
 # Génes tracés (KEGG + ceux étiquetés)
 traduction <- res[res$gene %in% c(ids_traduction, ids_cibles), ]
-cat("Gènes tracés :", nrow(traduction), "(attendu : environ 153 + 6)\n")
 
 # ----------------------------
 # Production du MA-plot réduit
 
 # Graphique
-couleurs <- c("Non-significatif" = "grey50", "Significatif" = "#E8352B")
+couleurs <- c("Non-significant" = "grey50", "Significant" = "#E8352B")
 
 p <- ggplot(traduction, aes(x = log2baseMean, y = log2FoldChange)) +
   geom_hline(yintercept = 0, linetype = "dashed") +
@@ -64,7 +67,7 @@ p <- ggplot(traduction, aes(x = log2baseMean, y = log2FoldChange)) +
                   fontface = "italic", size = 5,
                   segment.color = "black", segment.size = 0.5,
                   min.segment.length = 0, box.padding = 0.5,
-                  max.overlaps = Inf, seed = 1) +
+                  seed = 1) +
   
   scale_color_manual(values = couleurs, name = NULL) +
   scale_shape_manual(values = 21, name = NULL,
@@ -78,8 +81,7 @@ p <- ggplot(traduction, aes(x = log2baseMean, y = log2FoldChange)) +
   labs(x = expression(Log[2]~base~Mean),
        y = expression(Log[2]~Fold~Change)) +
   theme_classic(base_size = 14) +
-  theme(legend.position        = "inside",
-        legend.position.inside = c(0.01, 0.01),
+  theme(legend.position        = c(0.01, 0.01),
         legend.justification   = c(0, 0),
         legend.box             = "vertical",
         legend.box.just        = "left",
@@ -89,7 +91,7 @@ p <- ggplot(traduction, aes(x = log2baseMean, y = log2FoldChange)) +
         legend.margin          = margin(0, 0, 0, 0),
         legend.spacing.y       = unit(0, "cm"))
 
-ggsave("ma_plot.png", p, width = 8, height = 5, dpi = 300)
+ggsave("ma_plot.png", p, width = 5, height = 5, dpi = 300)
 
 # -------------------------------------------------------
 # Production du MA-plot du jeu de données RNA-seq complet
@@ -115,4 +117,4 @@ p2 <- ggplot(res_tout, aes(x = baseMean, y = lfc_trace)) +
   theme(legend.position = "none",
         panel.grid.minor = element_blank())
 
-ggsave("total_plot.png", p2, width = 8, height = 5, dpi = 300)
+ggsave("total_plot.png", p2, width = 5, height = 5, dpi = 300)

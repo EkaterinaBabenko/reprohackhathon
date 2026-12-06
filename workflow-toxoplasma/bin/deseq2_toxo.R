@@ -1,6 +1,4 @@
-# Analyse d'expression différentielle des transcrits (Projet 2, Toxoplasma gondii,
-# Hu et al. 2020) avec DESeq2, à partir des quantifications Salmon (quant.sf).
-# Adapté de workflow-persister/bin/deseq2_analysis.R.
+# Analyse d'expression différentielle des transcrits avec DESeq2, à partir des quantifications Salmon (quant.sf).
 #
 # Usage : deseq2_toxo.R <dossier_quant> <samples.csv> [pvalue] [log2fc]
 #   dossier_quant : dossier contenant les sous-dossiers <sample>/quant.sf (sortie SALMON_QUANT)
@@ -16,25 +14,18 @@
 
 suppressPackageStartupMessages(library(DESeq2))
 
+# ---- Récuperation des sorties de salmon quant et des échantillons
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) < 2) {
-  stop("Usage : deseq2_toxo.R <dossier_quant> <samples.csv> [pvalue] [log2fc]")
-}
 quant_dir   <- args[1]
 samples_file <- args[2]
-p_cutoff    <- if (length(args) >= 3) as.numeric(args[3]) else 0.05   # padj (p-value ajustée BH, Résultats de l'article)
-lfc_cutoff  <- if (length(args) >= 4) as.numeric(args[4]) else 1.5    # |log2FC| >= 1.5 (papier)
+p_cutoff    <- as.numeric(args[3])   # padj (p-value ajustée BH, Résultats de l'article)
+lfc_cutoff  <- as.numeric(args[4])   # |log2FC| >= 1.5 (papier)
 
 # ---- Lecture des quantifications Salmon -------------------------------------------
 # Chaque quant.sf : colonnes Name, Length, EffectiveLength, TPM, NumReads
 samples <- read.csv(samples_file, stringsAsFactors = FALSE)
-stopifnot(all(c("sample", "condition", "timepoint") %in% colnames(samples)))
 
 quant_files <- file.path(quant_dir, samples$sample, "quant.sf")
-missing <- quant_files[!file.exists(quant_files)]
-if (length(missing) > 0) {
-  stop("quant.sf manquants : ", paste(missing, collapse = ", "))
-}
 
 qlist <- lapply(quant_files, function(f) {
   q <- read.delim(f, stringsAsFactors = FALSE)
@@ -54,10 +45,6 @@ col_data <- data.frame(
 )
 # Référence : control (log2FC > 0 = plus exprimé chez l'infecté)
 col_data$condition <- relevel(col_data$condition, ref = "control")
-
-message("Échantillons : ", paste(rownames(col_data), col_data$condition,
-                                 col_data$timepoint, sep = "=", collapse = ", "))
-message("Transcrits : ", nrow(counts), " | seuils : padj < ", p_cutoff, ", |log2FC| >= ", lfc_cutoff)
 
 # Choix documenté (consigne : "test each timepoint separately or fit an interaction
 # model") : on teste chaque timepoint séparément (In vs WT à d11, puis In vs WT à d33)
@@ -87,7 +74,5 @@ det <- res_df[!is.na(res_df$padj) & res_df$padj < p_cutoff &
 
 det_d11 <- run_contrast("d11")
 det_d33 <- run_contrast("d33")
-
-message("Fig. 2B (papier) : Venn des DETs d11 vs d33 -- à reproduire à partir de det_d11.csv et det_d33.csv")
 
 writeLines(capture.output(sessionInfo()), "sessionInfo.txt")

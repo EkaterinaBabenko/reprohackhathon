@@ -8,7 +8,7 @@
 // HYPOTHÈSES :
 //   - lectures paired-end (confirmé : PRJNA483261 est en 2x lectures) -> -1/-2
 //   - type de librairie : -l A (détection automatique de l'orientation / strandedness)
-//   - --validateMappings : validation des alignements quasi (recommandé, plus robuste)
+//   - --validateMappings : validation des alignements quasi (plus robuste)
 
 process SALMON_QUANT {
     tag "${sample}"

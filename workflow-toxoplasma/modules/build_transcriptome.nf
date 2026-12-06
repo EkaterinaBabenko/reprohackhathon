@@ -8,7 +8,7 @@
 process BUILD_TRANSCRIPTOME {
     tag "GRCm38.cDNA"
 
-    container "${params.containers.gffread}"
+    container "${params.containers.gffread}" // défini dans nextflow.config
 
     input:
     path genome_fasta

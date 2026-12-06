@@ -1,7 +1,7 @@
 #!/bin/bash
 # Lance le workflow Toxoplasma (Projet 2).
-# L'image Apptainer Salmon 1.2.0 est téléchargée à la volée (non versionnée dans git) :
-# elle est placée dans containers/ (dossier ignoré par git, voir .gitignore).
+# Les images Apptainer Salmon 1.2.0 et trimmomatic 0.39.0 sont téléchargées à la volée (non versionnée dans git) :
+# elles sont placées dans containers/.
 set -euo pipefail
 
 cd "$(dirname "$0")"

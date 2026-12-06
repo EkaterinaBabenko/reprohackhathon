@@ -1,5 +1,5 @@
 // Analyse d'expression différentielle des transcrits avec DESeq2 (script bin/deseq2_toxo.R),
-// sur les quantifications Salmon. Adapté du DESEQ2 du Projet 1.
+// sur les quantifications Salmon.
 //
 // Entrées : - liste des dossiers <sample>/ contenant chacun quant.sf  <- SALMON_QUANT
 //           - data/samples.csv (sample, condition, timepoint, SRR)
@@ -7,7 +7,7 @@
 //           - deseq2_results_*.csv (tables complètes), emit: results
 //           - sessionInfo.txt (versions R/DESeq2 pour le rapport), emit: session_info
 //
-// Seuils de l'article de Hu et al. 2020 (section Résultats) : padj < 0.05 (ajustée BH)
+// Seuils de l'article de Hu et al. 2020 (section Résultats) : p-value < 0.05
 // et |log2FC| >= 1.5 (params.deseq2_pvalue / params.deseq2_log2fc dans nextflow.config).
 // Design 2x2 (condition x timepoint) testé par timepoint : In vs WT à d11, puis à d33.
 
@@ -15,7 +15,7 @@ process DESEQ2 {
     tag "toxo_2x2"
     label 'process_medium'
 
-    container "${params.containers.deseq2}" // image locale, recette dans ../deseq2/Dockerfile (Projet 1) ; défini dans nextflow.config
+    container "${params.containers.deseq2}" // défini dans nextflow.config
 
     input:
     path quants   // dossiers <sample>/ contenant chacun quant.sf
@@ -28,7 +28,7 @@ process DESEQ2 {
     path "sessionInfo.txt",        emit: session_info
 
     script:
-    // Seuils de l'article de Hu et al. 2020 : padj < 0.05 (ajustée BH) et |log2FC| >= 1.5
+    // Seuils de l'article de Hu et al. 2020 : p-value < 0.05 et |log2FC| >= 1.5
     def pvalue = params.deseq2_pvalue ?: 0.05
     def log2fc = params.deseq2_log2fc ?: 1.5
     """

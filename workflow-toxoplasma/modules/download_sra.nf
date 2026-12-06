@@ -1,8 +1,7 @@
-// modules/download_sra.nf
 // Téléchargement des lectures brutes SRA avec fasterq-dump (SRA Toolkit), puis compression
 // parallélisée avec pigz (-p = tous les cpus alloués au process).
 
-// Entrée  : tuple (sample, condition, timepoint, SRR id)   <- lecture du samples.csv
+// Entrée  : tuple (sample, condition, timepoint, SRR)   <- lecture du samples.csv
 // Sortie  : tuple (sample, condition, timepoint, *.fastq.gz), emit: reads -> TRIMMING
 
 process DOWNLOAD_SRA {

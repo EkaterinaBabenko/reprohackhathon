@@ -1,10 +1,9 @@
 // Diagramme de Venn des DETs à d11 et d33 (Fig. 2B de Hu et al. 2020),
-// via le script bin/venn_diagram.R (R base, aucun package externe).
-// Le conteneur DESeq2 (R) est réutilisé.
+// via le script bin/venn_diagram.R.
 //
 // Entrées : - det_d11.csv  <- DESEQ2.det_d11
 //           - det_d33.csv  <- DESEQ2.det_d33
-// Sorties : - venn_diagram.png / venn_diagram.pdf (figure), emit: plot
+// Sorties : - venn_diagram.png (figure), emit: plot
 
 process VENN {
     tag "venn_d11_vs_d33"

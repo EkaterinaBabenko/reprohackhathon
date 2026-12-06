@@ -1,14 +1,6 @@
 /*
  * Workflow Projet 2 : Toxoplasma gondii mouse brain RNA-Seq (Hu et al., Frontiers in
  * Microbiology 2020) -- reproduction de la Fig. 2B (Venn des DETs à d11 et d33).
- *
- * Réutilise les modules du workflow-persister quand c'est possible :
- *   DOWNLOAD_SRA  <- persister (adapté : champ timepoint)
- *   TRIMMING      <- persister (cutadapt -> Trimmomatic 0.39, outil de l'article)
- *   DOWNLOAD_REF  <- persister (URLs NCBI -> Ensembl GRCm38 release 100)
- *   BUILD_TRANSCRIPTOME, SALMON_INDEX, SALMON_QUANT : nouveaux (remplacent
- *   BOWTIE_INDEX + BOWTIE_MAP + FEATURECOUNTS : quantification Salmon per-transcrit)
- *   DESEQ2        <- persister (counts featureCounts -> quant.sf Salmon, design 2x2)
  */
 
 /*
@@ -42,7 +34,7 @@ include { VENN }                from "./modules/venn.nf"
                         .splitCsv(header: true) // split the .csv --> one array / row
                         .map { row -> tuple(row.sample, row.condition, row.timepoint, row.SRR) } // tuple: easier to use
 
-    // downloading samples (fasterq-dump + gzip)
+    // downloading samples (fasterq-dump + pigz)
     download_ch = DOWNLOAD_SRA(samples_ch)
 
     // trimming samples (Trimmomatic 0.39)
